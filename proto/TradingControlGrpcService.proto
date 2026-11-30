@@ -947,6 +947,16 @@ message RiskGridParamsGrpcModel {
   int32 observation_period_hours = 5;           // closed positions read back to form trade ideas
 }
 
+// Gambling: size raised after a streak of losing trade ideas, then cut back to the baseline once
+// the losses are recovered, repeatedly. An idea's size is its lots or its risk.
+message RiskGamblingParamsGrpcModel {
+  int32 loss_streak = 1;                        // losing ideas in a row before an escalation
+  double position_size_escalation_percent = 2;  // above both the previous idea and the baseline
+  int32 baseline_trade_ideas = 3;               // previous ideas averaged into the baseline
+  int32 loss_recovery = 4;                      // recovery cycles in the observation period
+  int32 observation_period_hours = 5;
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -960,6 +970,7 @@ message RiskDetectorSettingsGrpcModel {
   oneof params {                      // the detector's own
     RiskQuickStrikeParamsGrpcModel quick_strike = 8;
     RiskGridParamsGrpcModel grid = 9;
+    RiskGamblingParamsGrpcModel gambling = 10;
   }
 }
 
