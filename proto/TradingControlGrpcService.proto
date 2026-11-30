@@ -937,6 +937,16 @@ message RiskQuickStrikeParamsGrpcModel {
   int32 observation_period_hours = 5;
 }
 
+// Grid: positions of one trade idea added at regular price steps as the price moves against the
+// first one.
+message RiskGridParamsGrpcModel {
+  int32 same_symbol_directional_positions = 1;  // positions in the idea
+  int32 repeated_entry_spacing = 2;             // consecutive regular steps between entries
+  double interval_tolerance_percent = 3;        // a step is regular within this % of the run's first
+  int32 position_accumulation = 4;              // entries at a worse price than the first
+  int32 observation_period_hours = 5;           // closed positions read back to form trade ideas
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -949,6 +959,7 @@ message RiskDetectorSettingsGrpcModel {
   int32 min_alert_interval_secs = 7;  // hits within it are appended to the last alert; 0 = none
   oneof params {                      // the detector's own
     RiskQuickStrikeParamsGrpcModel quick_strike = 8;
+    RiskGridParamsGrpcModel grid = 9;
   }
 }
 
