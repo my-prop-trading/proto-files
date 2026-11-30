@@ -284,6 +284,7 @@ message AccountTradeModel {
   int64 Timestamp = 18; // timestamp
   double UsedMargin = 19; // used margin per position (0 for closed trades)
   CloseReason CloseReason = 20; // what triggered the close (manual / SL / TP / stop-out / other)
+  optional int64 SlTpChangedAt = 21; // when Sl or Tp last changed on the platform, unix microseconds; unset when the platform does not report it
 }
 
 message GetTimeRequest {

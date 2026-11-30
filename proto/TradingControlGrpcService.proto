@@ -566,6 +566,7 @@ enum NewsCaseGrpc {
   NEWS_CASE_OPENED_IN_WINDOW = 0;            // A
   NEWS_CASE_CLOSED_IN_WINDOW = 1;            // B: opened within the long-hold period of the release
   NEWS_CASE_LONG_HOLD_CLOSED_IN_WINDOW = 2;  // C
+  NEWS_CASE_MODIFIED_IN_WINDOW = 3;          // M: stop loss or take profit set, moved or removed in the window
 }
 
 enum NewsAdjustmentStatusGrpc {
@@ -609,6 +610,7 @@ message NewsAdjustmentGrpcModel {
   optional int64 counted_close_time = 30; // latest close among the parts the case counts
   bool instant_funding = 31;             // account from an Instant Funding package
   bool flag_only = 32;                   // judged but not deducted: removed is what would have been withheld
+  optional int64 modified_at = 33;       // case M: when the stop loss or take profit changed in the window
 }
 
 message GetNewsAdjustmentsGrpcRequest {
