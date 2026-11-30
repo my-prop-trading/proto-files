@@ -647,6 +647,66 @@ message GetSharedOrdersResponse {
   repeated AccessOrder orders = 1;       // oldest first
 }
 
+// ===================== Client area access log =====================
+
+enum ClientAccessEventType {
+  CLIENT_ACCESS_EVENT_TYPE_UNKNOWN = 0;
+  CLIENT_ACCESS_EVENT_TYPE_REGISTRATION = 1;
+  CLIENT_ACCESS_EVENT_TYPE_LOGIN = 2;
+  CLIENT_ACCESS_EVENT_TYPE_FAILED_LOGIN = 3;
+  CLIENT_ACCESS_EVENT_TYPE_PURCHASE = 4;
+  CLIENT_ACCESS_EVENT_TYPE_PAYOUT_REQUEST = 5;
+  CLIENT_ACCESS_EVENT_TYPE_KYC_STARTED = 6;
+}
+
+enum ClientDeviceKind {
+  CLIENT_DEVICE_KIND_UNKNOWN = 0;
+  CLIENT_DEVICE_KIND_DESKTOP = 1;
+  CLIENT_DEVICE_KIND_MOBILE = 2;
+}
+
+message ClientAccessEvent {
+  int64 occurred_at = 1;
+  ClientAccessEventType event_type = 2;
+  string browser_id = 3;           // empty when the request carried none
+  string ip = 4;
+  string country = 5;              // of the IP; empty when unresolved
+  string channel = 6;              // entry point, such as the registration form or a payout method
+  string user_agent = 7;
+}
+
+message ClientBrowserIp {
+  string ip = 1;
+  string country = 2;
+  int64 first_seen_at = 3;
+  int64 last_seen_at = 4;
+  uint32 events = 5;
+}
+
+// The browser and system are read from the latest user agent.
+message ClientBrowser {
+  string browser_id = 1;           // empty groups the requests that carried none
+  int64 first_seen_at = 2;
+  int64 last_seen_at = 3;
+  string browser = 4;              // name and version
+  string os = 5;
+  ClientDeviceKind device_kind = 6;
+  uint32 events = 7;
+  repeated ClientBrowserIp ips = 8;  // latest first
+}
+
+message GetClientAccessLogRequest {
+  string client_id = 1;
+  int64 from = 2;
+  int64 to = 3;
+}
+
+message GetClientAccessLogResponse {
+  repeated ClientBrowser browsers = 1;   // latest seen first
+  repeated ClientAccessEvent events = 2; // newest first, capped; `total_events` counts them all
+  uint32 total_events = 3;
+}
+
 service RiskGroupsGrpcService {
   rpc GetGroups(GetGroupsRequest) returns (GetGroupsResponse);
   rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
@@ -677,6 +737,7 @@ service RiskGroupsGrpcService {
   rpc GetAccessOverlaps(GetAccessOverlapsRequest) returns (GetAccessOverlapsResponse);
   rpc GetClientAccessOverlaps(GetClientAccessOverlapsRequest) returns (GetClientAccessOverlapsResponse);
   rpc GetSharedOrders(GetSharedOrdersRequest) returns (GetSharedOrdersResponse);
+  rpc GetClientAccessLog(GetClientAccessLogRequest) returns (GetClientAccessLogResponse);
 
   rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
