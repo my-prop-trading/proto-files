@@ -957,6 +957,13 @@ message RiskGamblingParamsGrpcModel {
   int32 observation_period_hours = 5;
 }
 
+// Arbitrage: positions on the same symbol opened close together on linked accounts of one platform.
+message RiskArbitrageParamsGrpcModel {
+  int32 max_time_gap_secs = 1;      // the two opens of a correlated execution, at most this apart
+  int32 investigation_trigger = 2;  // correlated executions in the observation period
+  int32 observation_period_hours = 3;
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -971,6 +978,7 @@ message RiskDetectorSettingsGrpcModel {
     RiskQuickStrikeParamsGrpcModel quick_strike = 8;
     RiskGridParamsGrpcModel grid = 9;
     RiskGamblingParamsGrpcModel gambling = 10;
+    RiskArbitrageParamsGrpcModel arbitrage = 11;
   }
 }
 
