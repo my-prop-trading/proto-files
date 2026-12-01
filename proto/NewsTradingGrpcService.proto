@@ -347,6 +347,9 @@ message RuleSettingsModel {
   string ChangedBy = 10;
   // Instant Funding accounts are out of the rule when set.
   bool ExcludeInstantFunding = 11;
+  // Case M: a stop loss or take profit set, moved or removed in the window withholds the
+  // in-window share of every closed part. Off in versions saved before the field existed.
+  bool CountStopLossTakeProfitChanges = 12;
 }
 
 message SaveRuleSettingsRequest {
@@ -360,6 +363,7 @@ message SaveRuleSettingsRequest {
   repeated ImpactType Impacts = 8;
   string ChangedBy = 9;
   bool ExcludeInstantFunding = 10;
+  bool CountStopLossTakeProfitChanges = 11;
 }
 
 message RuleSettingsResponse {
