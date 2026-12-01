@@ -219,6 +219,36 @@ message AddTradesResponse {
   MockAccountModel Account = 2; // account state after the batch
 }
 
+enum MockOrderRequestKind {
+  MOCK_ORDER_REQUEST_KIND_MARKET = 0; // opens or adds to a position
+  MOCK_ORDER_REQUEST_KIND_CLOSE = 1;
+  MOCK_ORDER_REQUEST_KIND_PENDING = 2;
+  MOCK_ORDER_REQUEST_KIND_MODIFY = 3; // price, stop loss or take profit
+  MOCK_ORDER_REQUEST_KIND_CANCEL = 4; // pending order removed
+}
+
+// One order request as if the account's terminal had sent it.
+message MockOrderRequestItem {
+  MockOrderRequestKind Kind = 1;
+  MockPositionSide Side = 2;
+  string Symbol = 3;
+  double Lots = 4;
+  string Ticket = 5; // the position or pending order it refers to; empty for a new order
+  optional int64 OccurredAt = 6; // default now; never in the future
+}
+
+// Publishes order requests on the trading-platform-order topic, as a real bridge reports what a
+// terminal sent; the account and its trades do not change. All or nothing: every item is
+// validated first.
+message PublishOrderRequestsRequest {
+  string PlatformAccountId = 1;
+  repeated MockOrderRequestItem Requests = 2; // 1..5000
+}
+
+message PublishOrderRequestsResponse {
+  int32 Published = 1;
+}
+
 service MockTradingPlatformGrpcService {
   rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 
@@ -235,4 +265,6 @@ service MockTradingPlatformGrpcService {
   rpc AddClosedTrade(AddClosedTradeRequest) returns (TradeResponse);
 
   rpc AddTrades(AddTradesRequest) returns (AddTradesResponse);
+
+  rpc PublishOrderRequests(PublishOrderRequestsRequest) returns (PublishOrderRequestsResponse);
 }
