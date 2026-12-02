@@ -940,6 +940,17 @@ message RiskQuickStrikeParamsGrpcModel {
   int32 observation_period_hours = 5;
 }
 
+// Tick Scalping: positions held a very short time whose price moved only a few ticks.
+message RiskTickScalpingParamsGrpcModel {
+  int32 holding_duration_secs = 1;            // qualifying trade: held less than this
+  int32 min_price_movement_ticks = 2;         // and its price moved at least this many ticks
+  int32 max_price_movement_ticks = 3;         // and at most this many
+  int32 repeated_qualifying_trades = 4;
+  double qualifying_trade_share_percent = 5;  // 0..100, of all closed positions in the window
+  double profit_concentration_percent = 6;    // 0..100, of all positive profit in the window
+  int32 observation_period_hours = 7;
+}
+
 // Grid: positions of one trade idea added at regular price steps as the price moves against the
 // first one.
 message RiskGridParamsGrpcModel {
@@ -1011,6 +1022,7 @@ message RiskDetectorSettingsGrpcModel {
     RiskArbitrageParamsGrpcModel arbitrage = 11;
     RiskHftParamsGrpcModel hft = 12;
     RiskHyperactivityParamsGrpcModel hyperactivity = 13;
+    RiskTickScalpingParamsGrpcModel tick_scalping = 14;
   }
 }
 
