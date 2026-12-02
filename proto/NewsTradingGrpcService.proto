@@ -345,11 +345,20 @@ message RuleSettingsModel {
   double LongHoldDeductionPercent = 8;
   repeated ImpactType Impacts = 9;
   string ChangedBy = 10;
-  // Instant Funding accounts are out of the rule when set.
+  // Instant Funding accounts are judged flag-only by the base rule when set. Only in versions
+  // with InstantFundingAction UNSPECIFIED; the Instant Funding rule replaces it otherwise.
   bool ExcludeInstantFunding = 11;
   // Case M: a stop loss or take profit set, moved or removed in the window withholds the
   // in-window share of every closed part. Off in versions saved before the field existed.
   bool CountStopLossTakeProfitChanges = 12;
+  // Instant Funding rule; see InstantFundingAction.
+  InstantFundingAction InstantFundingAction = 13;
+  // Its own window around the release, in minutes.
+  int32 InstantFundingBeforeMinutes = 14;
+  int32 InstantFundingAfterMinutes = 15;
+  // When a position still open at the window start is judged as held through it: this many
+  // seconds after the start, or at the window end when unset.
+  optional int32 InstantFundingHeldCheckDelaySeconds = 16;
 }
 
 message SaveRuleSettingsRequest {
@@ -364,6 +373,11 @@ message SaveRuleSettingsRequest {
   string ChangedBy = 9;
   bool ExcludeInstantFunding = 10;
   bool CountStopLossTakeProfitChanges = 11;
+  // Required: UNSPECIFIED is rejected.
+  InstantFundingAction InstantFundingAction = 12;
+  int32 InstantFundingBeforeMinutes = 13;
+  int32 InstantFundingAfterMinutes = 14;
+  optional int32 InstantFundingHeldCheckDelaySeconds = 15;
 }
 
 message RuleSettingsResponse {
@@ -376,6 +390,19 @@ message RuleSettingsResponse {
 message GetRuleSettingsHistoryRequest {
   uint64 Limit = 1;
   uint64 Offset = 2;
+}
+
+// What a violation of the Instant Funding rule leads to. An Instant Funding account never has
+// profit withheld by a version with an action set; a violation is any trading on an affected
+// instrument in the Instant Funding window (a position open at any moment of it, a pending order
+// placed, modified or cancelled in it).
+enum InstantFundingAction {
+  // Versions saved before the Instant Funding rule: ExcludeInstantFunding decides as before.
+  INSTANT_FUNDING_ACTION_UNSPECIFIED = 0;
+  // Recorded for review, the account stays active.
+  INSTANT_FUNDING_ACTION_FLAG_ONLY = 1;
+  // Recorded and the account is closed as a hard breach with the news trading fail reason.
+  INSTANT_FUNDING_ACTION_CLOSE_ACCOUNT = 2;
 }
 
 enum NewsEventSource {

@@ -15,6 +15,8 @@ enum FailReason {
     FAIL_REASON_MAX_MARGIN_UTILIZATION = 5;
     // PROP25-2751: the trial period ran out. Only trial accounts close with it.
     FAIL_REASON_TRIAL_ENDED = 6;
+    // PROP25-2960: an Instant Funding account traded in a news window.
+    FAIL_REASON_NEWS_TRADING = 7;
 }
 
 enum DeclineReasonType {
@@ -125,6 +127,9 @@ message SendFailedScenarioPhase1Request {
     string ClientId = 2;
     string TraderAccountId = 3;
     email_sender.FailReason FailReason = 4;
+    // What exactly broke the rule, for the {{fail_reason_details}} placeholder; empty when
+    // the reason needs no details.
+    string FailReasonDetails = 5;
 }
 
 message SendFailedScenarioPhase2Request {
@@ -219,6 +224,9 @@ message SendLiveAccountLostRequest {
     email_sender.FailReason FailReason = 3;
     // Idempotency key source; empty skips the dedup.
     string TraderAccountId = 4;
+    // What exactly broke the rule, for the {{fail_reason_details}} placeholder; empty when
+    // the reason needs no details.
+    string FailReasonDetails = 5;
 }
 
 message SendPaymentReceivedRequest{
