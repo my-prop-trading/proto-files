@@ -659,12 +659,13 @@ enum NewsInstantActionGrpc {
 }
 
 enum NewsInstantViolationKindGrpc {
-  NEWS_INSTANT_VIOLATION_HELD = 0;              // opened before the window, still open at its start
+  // Opened before the window and still open at its start, however it ended later (closed in the
+  // window, a stop loss or take profit hit included); the violation is at the window start.
+  NEWS_INSTANT_VIOLATION_HELD = 0;
   NEWS_INSTANT_VIOLATION_OPENED = 1;            // opened in the window, a triggered pending order included
-  NEWS_INSTANT_VIOLATION_CLOSED = 2;            // closed in the window, a stop loss or take profit hit included
-  NEWS_INSTANT_VIOLATION_PENDING_PLACED = 3;
-  NEWS_INSTANT_VIOLATION_PENDING_MODIFIED = 4;
-  NEWS_INSTANT_VIOLATION_PENDING_CANCELLED = 5;
+  NEWS_INSTANT_VIOLATION_PENDING_PLACED = 2;
+  NEWS_INSTANT_VIOLATION_PENDING_MODIFIED = 3;
+  NEWS_INSTANT_VIOLATION_PENDING_CANCELLED = 4;
 }
 
 message NewsInstantPositionGrpcModel {
