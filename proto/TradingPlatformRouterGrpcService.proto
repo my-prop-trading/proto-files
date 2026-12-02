@@ -370,6 +370,8 @@ message InstrumentModel {
   string Base = 2;
   string Quote = 3;
   optional InstrumentPriceModel price = 4;
+  optional uint32 Digits = 5;     // unset when the platform does not report it
+  optional double TickSize = 6;   // the smallest price change; unset or 0 when the platform does not report it
 }
 
 message InstrumentPriceModel {
