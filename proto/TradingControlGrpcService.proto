@@ -13,6 +13,7 @@ enum TradingObjectiveFailReasonGrpc {
   EXPOSURE_LOSS_BREACH = 6;
   MARGIN_RULE = 7;
   MARGIN_RULE_PER_IDEA = 8;
+  NEWS_TRADING = 9;  // Instant Funding traded in a news window under the Close account action
   NONE = 999;
 }
 
@@ -648,6 +649,81 @@ message ReverseNewsAdjustmentGrpcResponse {
   optional NewsAdjustmentGrpcModel item = 2;
 }
 
+// ===== News trading rule for Instant Funding accounts =====
+// One record per account and event: the first violation decides it, every position and pending
+// order on an affected instrument in the window is listed. Times are unix microseconds, UTC.
+
+enum NewsInstantActionGrpc {
+  NEWS_INSTANT_ACTION_FLAG_ONLY = 0;     // recorded, the account stays active
+  NEWS_INSTANT_ACTION_CLOSE_ACCOUNT = 1; // the account is closed with fail reason NEWS_TRADING
+}
+
+enum NewsInstantViolationKindGrpc {
+  NEWS_INSTANT_VIOLATION_HELD = 0;              // opened before the window, still open at its start
+  NEWS_INSTANT_VIOLATION_OPENED = 1;            // opened in the window, a triggered pending order included
+  NEWS_INSTANT_VIOLATION_CLOSED = 2;            // closed in the window, a stop loss or take profit hit included
+  NEWS_INSTANT_VIOLATION_PENDING_PLACED = 3;
+  NEWS_INSTANT_VIOLATION_PENDING_MODIFIED = 4;
+  NEWS_INSTANT_VIOLATION_PENDING_CANCELLED = 5;
+}
+
+message NewsInstantPositionGrpcModel {
+  string position_id = 1;
+  string symbol = 2;
+  TradeSideGrpc side = 3;
+  double lots = 4;
+  int64 open_time = 5;
+  optional int64 close_time = 6;   // unset while part of the position is open
+  repeated string trade_ids = 7;   // account history rows of the position
+}
+
+message NewsInstantOrderGrpcModel {
+  string ticket = 1;               // empty when the platform does not report it
+  NewsInstantViolationKindGrpc kind = 2; // one of the PENDING_* kinds
+  string symbol = 3;
+  TradeSideGrpc side = 4;
+  double volume = 5;
+  int64 occurred_at = 6;
+}
+
+message NewsInstantViolationGrpcModel {
+  string trader_account_id = 1;
+  string client_id = 2;
+  int32 platform_id = 3;
+  string platform_account_id = 4;
+  string event_id = 5;
+  string event_title = 6;
+  string event_currency = 7;
+  string event_country = 8;
+  int64 release_time = 9;
+  int64 window_start = 10;
+  int64 window_end = 11;
+  int64 settings_effective_from = 12;    // settings version in force at the release
+  NewsInstantActionGrpc action = 13;     // from that version
+  NewsInstantViolationKindGrpc kind = 14; // the first violation
+  int64 violation_at = 15;
+  string symbol = 16;                    // instrument of the first violation
+  repeated NewsInstantPositionGrpcModel positions = 17;
+  repeated NewsInstantOrderGrpcModel orders = 18;
+  optional int64 account_closed_at = 19; // when the account was failed for it
+  int64 created_at = 20;
+  int64 updated_at = 21;
+}
+
+message GetNewsInstantViolationsGrpcRequest {
+  optional string trader_account_id = 1;
+  optional string client_id = 2;
+  optional NewsInstantActionGrpc action = 3;
+  optional int64 release_from = 4;
+  optional int64 release_to = 5;
+  int32 take = 6;
+  int32 skip = 7;
+}
+message GetNewsInstantViolationsGrpcResponse {
+  repeated NewsInstantViolationGrpcModel items = 1;  // newest release first
+  int64 total = 2;
+}
+
 // ===== Risk Per Trade Idea (RPT) =====
 // Percents are of the account's initial balance. A trade idea is keyed by its account and the id
 // of its first position. Times are unix microseconds, UTC.
@@ -1245,6 +1321,7 @@ service TradingControlGrpcService {
 
   rpc GetNewsAdjustments(GetNewsAdjustmentsGrpcRequest) returns (GetNewsAdjustmentsGrpcResponse);
   rpc ReverseNewsAdjustment(ReverseNewsAdjustmentGrpcRequest) returns (ReverseNewsAdjustmentGrpcResponse);
+  rpc GetNewsInstantViolations(GetNewsInstantViolationsGrpcRequest) returns (GetNewsInstantViolationsGrpcResponse);
 
   rpc GetRptSettings(GetRptSettingsGrpcRequest) returns (GetRptSettingsGrpcResponse);
   rpc GetRptSettingsHistory(GetRptSettingsHistoryGrpcRequest) returns (GetRptSettingsHistoryGrpcResponse);
