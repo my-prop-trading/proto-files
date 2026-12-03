@@ -52,11 +52,32 @@ message GetAccountJournalResponse {
   uint32 Total = 2; // records in the window before Limit was applied
 }
 
-// Live account data a trading platform reports about itself; each platform service implements it,
-// and the trading platform router forwards it by PlatformId. Unimplemented rpcs answer
-// UNIMPLEMENTED. All timestamps are unix microseconds, UTC.
+message GetTickHistoryRequest {
+  string Symbol = 1;
+  AccountType AccountType = 2;
+  int64 From = 3;
+  int64 To = 4;
+  uint32 Limit = 5; // oldest ticks kept; 0 for the platform default
+  int32 PlatformId = 6; // routes the request to the platform's service
+}
+
+message Tick {
+  int64 Time = 1;
+  double Bid = 2;
+  double Ask = 3;
+}
+
+message GetTickHistoryResponse {
+  repeated Tick Ticks = 1; // oldest first
+  uint32 Total = 2; // ticks in the window before Limit was applied
+}
+
+// Live account data and quote history a trading platform reports about itself; each platform
+// service implements it, and the trading platform router forwards it by PlatformId. Unimplemented
+// rpcs answer UNIMPLEMENTED. All timestamps are unix microseconds, UTC.
 service TradingPlatformAccessGrpcService {
   rpc GetAccountState(GetAccountStateRequest) returns (GetAccountStateResponse);
   rpc GetAccountJournal(GetAccountJournalRequest) returns (GetAccountJournalResponse);
+  rpc GetTickHistory(GetTickHistoryRequest) returns (GetTickHistoryResponse);
   rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
