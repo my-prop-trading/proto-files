@@ -1062,6 +1062,7 @@ message RiskLatencyParamsGrpcModel {
   double reference_price_discrepancy_spreads = 2;   // counted trade: markout at least this, in normal spreads
   int32 repetition = 3;                             // counted trades in the observation period
   int32 observation_period_hours = 4;
+  double counted_trade_share_percent = 5;           // 0..100, of the trades measured in the window
 }
 
 // HFT: automated order flow, many requests in very short time, mostly modifications and
