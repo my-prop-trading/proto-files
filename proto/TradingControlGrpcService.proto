@@ -1055,6 +1055,15 @@ message RiskArbitrageParamsGrpcModel {
   int32 observation_period_hours = 3;
 }
 
+// Latency: entries on a stale platform price that pay off within seconds, measured by markout on
+// the quotes of the MT5 symbol of the same name.
+message RiskLatencyParamsGrpcModel {
+  int32 markout_secs = 1;                           // price checked this long after entry
+  double reference_price_discrepancy_spreads = 2;   // counted trade: markout at least this, in normal spreads
+  int32 repetition = 3;                             // counted trades in the observation period
+  int32 observation_period_hours = 4;
+}
+
 // HFT: automated order flow, many requests in very short time, mostly modifications and
 // cancellations, few executions. An alert needs every required condition; at least one is required.
 message RiskHftParamsGrpcModel {
@@ -1100,6 +1109,7 @@ message RiskDetectorSettingsGrpcModel {
     RiskHftParamsGrpcModel hft = 12;
     RiskHyperactivityParamsGrpcModel hyperactivity = 13;
     RiskTickScalpingParamsGrpcModel tick_scalping = 14;
+    RiskLatencyParamsGrpcModel latency = 15;
   }
 }
 
