@@ -82,6 +82,19 @@ message GetQuotesResponse {
   repeated QuoteModel Quotes = 1;
 }
 
+message GetTickHistoryRequest {
+  Mt5Server Server = 1;
+  string Symbol = 2;
+  int64 From = 3;
+  int64 To = 4;
+  uint32 Limit = 5; // oldest ticks kept; 0 for the bridge default
+}
+
+message GetTickHistoryResponse {
+  repeated QuoteModel Ticks = 1; // oldest first
+  uint32 Total = 2; // ticks in the window before Limit was applied
+}
+
 // MT5 diagnostics and support operations. All timestamps are unix microseconds, UTC.
 service Metatrader5DiagnosticsGrpcService {
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
@@ -90,5 +103,7 @@ service Metatrader5DiagnosticsGrpcService {
   rpc GetServerJournal(GetServerJournalRequest) returns (GetServerJournalResponse);
   // Last quotes of the symbols; a symbol the server has no quote for yet is left out.
   rpc GetQuotes(GetQuotesRequest) returns (GetQuotesResponse);
+  // Quotes of a symbol within a window, from the trade server's tick history.
+  rpc GetTickHistory(GetTickHistoryRequest) returns (GetTickHistoryResponse);
   rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
