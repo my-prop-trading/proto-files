@@ -1033,9 +1033,10 @@ message RiskTickScalpingParamsGrpcModel {
 message RiskGridParamsGrpcModel {
   int32 same_symbol_directional_positions = 1;  // positions in the idea
   int32 repeated_entry_spacing = 2;             // consecutive regular steps between entries
-  double interval_tolerance_percent = 3;        // a step is regular within this % of the run's first
+  double interval_tolerance_percent = 3 [deprecated = true];  // replaced by interval_tolerance_points
   int32 position_accumulation = 4;              // entries at a worse price than the first
   int32 observation_period_hours = 5;           // closed positions read back to form trade ideas
+  double interval_tolerance_points = 6;         // a step is regular within this many points of the run's first
 }
 
 // Gambling: size raised after a streak of losing trade ideas, then cut back to the baseline once
