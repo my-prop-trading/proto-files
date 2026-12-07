@@ -151,6 +151,14 @@ message TraderPackage {
   // PROP25-2751 TrialPass: a Trial package whose account can pass. Only valid with
   // AccountLifeTimeType = TRIAL; the BackOffice shows the pair as the lifetime type "TrialPass".
   bool TrialPassEnabled = 87;
+  // PROP25-2819 Challenge Restart: offered on a qualifying fail of a Phase 1 account. The price is
+  // RestartPhase1PricePct % of the package price at the moment of the fail (below or above 100).
+  bool RestartPhase1Enabled = 88;
+  double RestartPhase1PricePct = 89;
+  // PROP25-2819 Challenge Restart, Phase 2 of a 2-step package: the trader restarts in Phase 2
+  // without passing Phase 1 again.
+  bool RestartPhase2Enabled = 90;
+  double RestartPhase2PricePct = 91;
 }
 
 message PlatformGroup {

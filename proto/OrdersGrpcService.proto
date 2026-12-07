@@ -33,6 +33,9 @@ enum OrderType {
   // Live account activation (PROP25-2366): the second payment of an evaluation-only package,
   // which unlocks the funded account instead of buying a challenge.
   ACTIVATION = 1;
+  // Challenge Restart (PROP25-2819): a new account of the failed one's package, starting in the
+  // phase it failed. One order per failed account.
+  RESTART = 2;
 }
 
 message Order {
@@ -343,6 +346,10 @@ enum OrdersError {
   DiscountCodeWrongPlatform = 17;         // the code is not valid on the order's platform
   DiscountCodeOwnedByAnotherClient = 18;  // personal code of another client
   DiscountCodeAlreadyUsed = 19;           // personal code that reached its usage limit
+  // Challenge Restart (PROP25-2819)
+  RestartOfferNotAvailable = 20;      // no open Restart offer for this account and client
+  RestartOfferExpired = 21;           // the offer window has ended
+  RestartAlreadyPaid = 22;            // the Restart is paid, the new account is on its way
 }
 
 message GetPayinsPaginatedRequest {
@@ -483,6 +490,24 @@ message CreateActivationOrderRequest {
 }
 
 message CreateActivationOrderResponse {
+  oneof response {
+    orders.CreateTraderAccountOrderResponseBody Body = 1;
+    orders.OrdersError Error = 2;
+  }
+}
+
+// Challenge Restart (PROP25-2819): one click on Restart. Creates the Restart order of the failed
+// account, or reuses it while unpaid, and returns a fresh payment page for it.
+message CreateRestartOrderRequest {
+  string ClientId = 1;
+  // The failed account the offer belongs to
+  string FailedTraderAccountId = 2;
+  string Brand = 3;
+  string ProcessId = 4;
+  string ip = 5;
+}
+
+message CreateRestartOrderResponse {
   oneof response {
     orders.CreateTraderAccountOrderResponseBody Body = 1;
     orders.OrdersError Error = 2;
@@ -723,6 +748,7 @@ service OrdersGrpcService {
   rpc CreatePaidTraderAccountOrder(orders.CreatePaidTraderAccountOrderRequest) returns (orders.CreatePaidTraderAccountOrderResponse);
 
   rpc CreateActivationOrder(orders.CreateActivationOrderRequest) returns (orders.CreateActivationOrderResponse);
+  rpc CreateRestartOrder(orders.CreateRestartOrderRequest) returns (orders.CreateRestartOrderResponse);
 
   rpc MarkPayinAsSuccessfulOrder(orders.MarkPayinAsSuccessfulOrderRequest) returns (orders.MarkPayinAsSuccessfulOrderResponse);
 
