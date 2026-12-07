@@ -245,7 +245,20 @@ enum DiscountCodesError {
   // PROP25-2768 Create / UpdatePromoCampaign: lifetime_hours outside 1..8760
   INVALID_LIFETIME = 19;
   // PROP25-2768 Create / UpdatePromoCampaign: no packages selected and is_all_trading_package_ids is false
+  // PROP25-3018 SaveWebsiteChallengeOffer: the same
   TRADING_PACKAGES_ARE_EMPTY = 20;
+  // PROP25-3018 SaveWebsiteChallengeOffer / DeleteWebsiteChallengeOffer: no offer with this id
+  WEBSITE_OFFER_NOT_FOUND = 21;
+  // PROP25-3018 SaveWebsiteChallengeOffer: the offer would be active on a package at the same time as
+  // another active offer; the response lists the conflicting offers
+  WEBSITE_OFFER_CONFLICT = 22;
+  // PROP25-3018 Save website promo bar / offer: the EN text is empty
+  WEBSITE_OFFER_TEXT_IS_EMPTY = 23;
+  // PROP25-3018 Save website promo bar / offer: a personal code (with an owner) cannot be shown on
+  // the public site
+  WEBSITE_OFFER_PERSONAL_CODE = 24;
+  // PROP25-3018 Save website promo bar / offer: date_starts or date_ends is empty (0)
+  WEBSITE_OFFER_DATES_ARE_EMPTY = 25;
 }
 
 message GetDiscountCodeForTradingPackageIdRequest {
@@ -463,6 +476,134 @@ message IssuePromoCodeResponse {
   }
 }
 
+// PROP25-3018 Website offers: what marketing shows on the public site. An offer is shown while it is
+// active (is_active and date_starts <= now < date_ends). All times are UTC unix microseconds.
+
+// Texts per site language. EN is required; an empty text in another language falls back to EN.
+message WebsiteOfferTexts {
+    string en = 1;
+    string de = 2;
+    string fr = 3;
+    string es = 4;
+}
+
+// The bar at the top of every page; there is one
+message WebsitePromoBar {
+    bool is_active = 1;
+    // An existing, non-personal discount code (CODE_DOES_NOT_EXIST / WEBSITE_OFFER_PERSONAL_CODE)
+    string discount_code = 2;
+    int64 date_starts = 3;
+    int64 date_ends = 4;
+    WebsiteOfferTexts texts = 5;
+    // Read-only, set by the service
+    int64 updated_at = 6;
+    // Back-office user email (or tool name) of the last save
+    string updated_by = 7;
+}
+
+// The badge of a package in the challenge selector. A package has at most one active offer at a time.
+message WebsiteChallengeOffer {
+    // Set by the service on create; empty in a create request
+    string id = 1;
+    bool is_active = 2;
+    // An existing, non-personal discount code (CODE_DOES_NOT_EXIST / WEBSITE_OFFER_PERSONAL_CODE)
+    string discount_code = 3;
+    int64 date_starts = 4;
+    int64 date_ends = 5;
+    WebsiteOfferTexts texts = 6;
+    // Shown next to the badge, 0 < percent <= 100 (INVALID_PERCENT); the price itself comes from the code
+    optional double discount_percent = 7;
+    // Ignored when is_all_trading_package_ids is true
+    repeated string trading_package_ids = 8;
+    bool is_all_trading_package_ids = 9;
+    // Read-only, set by the service
+    int64 created_at = 10;
+    int64 updated_at = 11;
+    string created_by = 12;
+    string updated_by = 13;
+}
+
+// Saved anyway; the back office shows them so that marketing can fix the code if needed
+enum WebsiteOfferWarning {
+    WEBSITE_OFFER_WARNING_UNSPECIFIED = 0;
+    // The code is switched off: the site shows nothing until it is switched on
+    WEBSITE_OFFER_WARNING_CODE_DISABLED = 1;
+    // The offer dates go beyond the code's dates: outside them the site shows nothing
+    WEBSITE_OFFER_WARNING_CODE_DATES = 2;
+    // The code is not valid for some of the offer's packages: no badge on those
+    WEBSITE_OFFER_WARNING_CODE_PACKAGES = 3;
+    // The code applies to repeat orders only: the site prices a first order, so it shows nothing
+    WEBSITE_OFFER_WARNING_CODE_REPEAT_ORDERS_ONLY = 4;
+}
+
+message GetWebsiteOffersResponse {
+    // Absent until the bar is saved the first time
+    optional WebsitePromoBar promo_bar = 1;
+    // Newest first
+    repeated WebsiteChallengeOffer challenge_offers = 2;
+}
+
+// The same shape as GetWebsiteOffersResponse; a separate message so that generated clients tell the
+// two calls apart
+message GetActiveWebsiteOffersResponse {
+    // Absent when no bar is active now
+    optional WebsitePromoBar promo_bar = 1;
+    // Newest first
+    repeated WebsiteChallengeOffer challenge_offers = 2;
+}
+
+message SaveWebsitePromoBarRequest {
+    // updated_at is ignored
+    WebsitePromoBar promo_bar = 1;
+}
+
+message SaveWebsitePromoBarResponse {
+  oneof response {
+    SavedWebsitePromoBar saved = 1;
+    DiscountCodesError error = 2;
+  }
+}
+
+message SavedWebsitePromoBar {
+    WebsitePromoBar promo_bar = 1;
+    repeated WebsiteOfferWarning warnings = 2;
+}
+
+message SaveWebsiteChallengeOfferRequest {
+    // Empty id = create (created_by is taken from the request); otherwise update (updated_by).
+    // created_at and updated_at are ignored
+    WebsiteChallengeOffer offer = 1;
+}
+
+message SaveWebsiteChallengeOfferResponse {
+  oneof response {
+    SavedWebsiteChallengeOffer saved = 1;
+    RejectedWebsiteChallengeOffer rejected = 2;
+  }
+}
+
+message SavedWebsiteChallengeOffer {
+    WebsiteChallengeOffer offer = 1;
+    repeated WebsiteOfferWarning warnings = 2;
+}
+
+message RejectedWebsiteChallengeOffer {
+    DiscountCodesError error = 1;
+    // With WEBSITE_OFFER_CONFLICT: the active offers it overlaps with
+    repeated WebsiteChallengeOffer conflicting_offers = 2;
+}
+
+message DeleteWebsiteChallengeOfferRequest {
+    string id = 1;
+    // Back-office user email (or tool name), for the log
+    string deleted_by = 2;
+}
+
+message DeleteWebsiteChallengeOfferResponse {
+    // Absent = deleted
+    optional DiscountCodesError error = 1;
+}
+
 service DiscountCodesGrpcService {
     rpc CreateDiscountCode(discount_codes.CreateDiscountCodeRequest) returns (discount_codes.CreateDiscountCodeResponse);
 
@@ -497,4 +638,12 @@ service DiscountCodesGrpcService {
     rpc UpdatePromoCampaign(UpdatePromoCampaignRequest) returns (PromoCampaignResponse);
     rpc GetPromoCampaigns(google.protobuf.Empty) returns (GetPromoCampaignsResponse);
     rpc IssuePromoCode(IssuePromoCodeRequest) returns (IssuePromoCodeResponse);
+
+    // PROP25-3018 Website offers. Get = everything, for the back office
+    rpc GetWebsiteOffers(google.protobuf.Empty) returns (GetWebsiteOffersResponse);
+    // Only what the site shows now: the bar and the offers that are active at the time of the call
+    rpc GetActiveWebsiteOffers(google.protobuf.Empty) returns (GetActiveWebsiteOffersResponse);
+    rpc SaveWebsitePromoBar(SaveWebsitePromoBarRequest) returns (SaveWebsitePromoBarResponse);
+    rpc SaveWebsiteChallengeOffer(SaveWebsiteChallengeOfferRequest) returns (SaveWebsiteChallengeOfferResponse);
+    rpc DeleteWebsiteChallengeOffer(DeleteWebsiteChallengeOfferRequest) returns (DeleteWebsiteChallengeOfferResponse);
 }
