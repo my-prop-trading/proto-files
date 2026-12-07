@@ -543,6 +543,15 @@ message GetWebsiteOffersResponse {
     repeated WebsiteChallengeOffer challenge_offers = 2;
 }
 
+// The same shape as GetWebsiteOffersResponse; a separate message so that generated clients tell the
+// two calls apart
+message GetActiveWebsiteOffersResponse {
+    // Absent when no bar is active now
+    optional WebsitePromoBar promo_bar = 1;
+    // Newest first
+    repeated WebsiteChallengeOffer challenge_offers = 2;
+}
+
 message SaveWebsitePromoBarRequest {
     // updated_at is ignored
     WebsitePromoBar promo_bar = 1;
@@ -633,7 +642,7 @@ service DiscountCodesGrpcService {
     // PROP25-3018 Website offers. Get = everything, for the back office
     rpc GetWebsiteOffers(google.protobuf.Empty) returns (GetWebsiteOffersResponse);
     // Only what the site shows now: the bar and the offers that are active at the time of the call
-    rpc GetActiveWebsiteOffers(google.protobuf.Empty) returns (GetWebsiteOffersResponse);
+    rpc GetActiveWebsiteOffers(google.protobuf.Empty) returns (GetActiveWebsiteOffersResponse);
     rpc SaveWebsitePromoBar(SaveWebsitePromoBarRequest) returns (SaveWebsitePromoBarResponse);
     rpc SaveWebsiteChallengeOffer(SaveWebsiteChallengeOfferRequest) returns (SaveWebsiteChallengeOfferResponse);
     rpc DeleteWebsiteChallengeOffer(DeleteWebsiteChallengeOfferRequest) returns (DeleteWebsiteChallengeOfferResponse);
