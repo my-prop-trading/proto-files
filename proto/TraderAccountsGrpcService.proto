@@ -151,6 +151,26 @@ message TraderAccount {
     // PROP25-2751: a TrialPass account closed as passed. The account itself ends Disabled (nothing
     // follows the pass), so this is the only marker that tells a pass from a fail.
     bool TrialPassed = 108;
+
+    // PROP25-2819 Challenge Restart: the account belongs to a Restart chain. Carried to the next
+    // phases and the funded account, like IsFairShot.
+    bool IsRestart = 109;
+    // The failed account the Restart was bought for.
+    optional string RestartParentTraderAccountId = 110;
+    // The first account of the chain the parent belonged to (the Phase 1 account of the original
+    // purchase); equals the parent for a Phase 1 Restart.
+    optional string RestartRootTraderAccountId = 111;
+
+    // Why the creation of the platform account failed; NONE while it did not fail. Not a trading
+    // fail reason (that one is in trading-control).
+    trader_accounts.TraderAccountFailReasonModel FailReason = 112;
+}
+
+enum TraderAccountFailReasonModel {
+    TRADER_ACCOUNT_FAIL_REASON_NONE = 0;
+    TRADER_ACCOUNT_FAIL_REASON_INVALID_EMAIL = 1;
+    TRADER_ACCOUNT_FAIL_REASON_NO_PLATFORM_ACCOUNT = 2;
+    TRADER_ACCOUNT_FAIL_REASON_NO_PERSONAL_DATA = 3;
 }
 
 // PROP25-2196 Profit Carryover breakdown for a trader account.
@@ -739,6 +759,133 @@ message GetLongestActivatedAccountResponse {
   TraderAccount Item = 1;
 }
 
+// ---------------------------------------------------------------------------------------------
+// PROP25-2819 Challenge Restart
+// ---------------------------------------------------------------------------------------------
+
+enum RestartOfferStatus {
+    // Saved on the fail; the checks that need other services did not run yet.
+    RESTART_OFFER_PENDING = 0;
+    // Offered: price and window are fixed. Whether it is still usable is ExpiresAt and
+    // RestartTraderAccountId.
+    RESTART_OFFER_OPEN = 1;
+    // Not offered (Restart off on the package, package unpublished, client not allowed, ...).
+    RESTART_OFFER_NOT_ELIGIBLE = 2;
+}
+
+// The Restart offer of one failed account.
+message RestartOffer {
+    string FailedTraderAccountId = 1;
+    string ClientId = 2;
+    // Phase the Restart account starts in: the phase the account failed.
+    int32 Phase = 3;
+    trader_accounts.RestartOfferStatus Status = 4;
+    // Restart price, fixed when the offer opened.
+    double Price = 5;
+    // Package price when the offer opened.
+    double ListPrice = 6;
+    string Currency = 7;
+    string TradingPackageId = 8;
+    string TradingPackageTitle = 9;
+    // The original order had add-ons, which the Restart does not include.
+    bool HadAddons = 10;
+    // Unix microseconds
+    int64 CreatedAt = 11;
+    // End of the offer window, unix microseconds.
+    int64 ExpiresAt = 12;
+    // Restart order, set on the first click.
+    optional string OrderId = 13;
+    // First time the offer was returned to the trader app, unix microseconds.
+    optional int64 ShownAt = 14;
+    // The account the paid Restart created; set = the offer is used.
+    optional string RestartTraderAccountId = 15;
+    string RootTraderAccountId = 16;
+}
+
+enum RestartOfferError {
+    RESTART_OFFER_ERROR_OK = 0;
+    // No open offer for this account and client (none, not eligible, or another client's).
+    RESTART_OFFER_NOT_AVAILABLE = 1;
+    RESTART_OFFER_EXPIRED = 2;
+    RESTART_OFFER_ALREADY_PAID = 3;
+}
+
+// One click on Restart (orders, before it returns a payment page): checks the offer is still open
+// and the client still allowed, records the order and publishes the click. Idempotent for the same
+// OrderId; a different OrderId is refused.
+message ClaimRestartOfferRequest {
+    string FailedTraderAccountId = 1;
+    string ClientId = 2;
+    string OrderId = 3;
+    string ProcessId = 4;
+}
+
+message ClaimRestartOfferResponse {
+    oneof response {
+        trader_accounts.RestartOffer Body = 1;
+        trader_accounts.RestartOfferError Error = 2;
+    }
+}
+
+// Offers of the given failed accounts; accounts without an offer are left out.
+message GetRestartOffersRequest {
+    repeated string FailedTraderAccountIds = 1;
+}
+
+message GetRestartOffersResponse {
+    repeated trader_accounts.RestartOffer Items = 1;
+}
+
+// The trader app received the offer. Only the first call does anything (and publishes Shown).
+message MarkRestartOfferShownRequest {
+    string FailedTraderAccountId = 1;
+    string ClientId = 2;
+}
+
+message MarkRestartOfferShownResponse {
+}
+
+// The Restart order is paid (orders): create the Restart account. Idempotent by OrderId.
+message CreateRestartAccountRequest {
+    string OrderId = 1;
+    // Aggregated id of the new account, issued with the order.
+    string TraderAccountAggregatedId = 2;
+    string ProcessId = 3;
+}
+
+message CreateRestartAccountResponse {
+    oneof response {
+        trader_accounts.TraderAccount Body = 1;
+        trader_accounts.RestartOfferError Error = 2;
+    }
+}
+
+message RestartSettings {
+    // How long an offer stays open after the fail, in hours.
+    int32 OfferWindowHours = 1;
+}
+
+message GetRestartSettingsRequest {
+}
+
+message SetRestartSettingsRequest {
+    trader_accounts.RestartSettings Settings = 1;
+    string Manager = 2;
+}
+
+message SetRestartSettingsResponse {
+}
+
+// Accounts created by the given orders, every phase. One query, for lists that would otherwise
+// call GetTraderAccountByOrderId per order.
+message GetTraderAccountsByOrderIdsRequest {
+    repeated string OrderIds = 1;
+}
+
+message GetTraderAccountsByOrderIdsResponse {
+    repeated trader_accounts.TraderAccount Items = 1;
+}
+
 service TraderAccountsGrpcService {
     rpc GetByClientId(trader_accounts.GetByClientIdRequest) returns (trader_accounts.GetByClientIdResponse);
     rpc GetTraderAccIdByCredentialsLogin(trader_accounts.GetTraderAccIdByCredentialsLoginRequest) returns (trader_accounts.GetTraderAccIdByCredentialsLoginResponse);
@@ -795,6 +942,16 @@ service TraderAccountsGrpcService {
     rpc GetTraderAccountCache(GetTraderAccountCacheRequest) returns (stream TraderAccountCacheModel);
 
     rpc GetLongestActivatedAccount(GetLongestActivatedAccountRequest) returns (GetLongestActivatedAccountResponse);
+
+    // PROP25-2819 Challenge Restart
+    rpc ClaimRestartOffer(trader_accounts.ClaimRestartOfferRequest) returns (trader_accounts.ClaimRestartOfferResponse);
+    rpc GetRestartOffers(trader_accounts.GetRestartOffersRequest) returns (trader_accounts.GetRestartOffersResponse);
+    rpc MarkRestartOfferShown(trader_accounts.MarkRestartOfferShownRequest) returns (trader_accounts.MarkRestartOfferShownResponse);
+    rpc CreateRestartAccount(trader_accounts.CreateRestartAccountRequest) returns (trader_accounts.CreateRestartAccountResponse);
+    rpc GetRestartSettings(trader_accounts.GetRestartSettingsRequest) returns (trader_accounts.RestartSettings);
+    rpc SetRestartSettings(trader_accounts.SetRestartSettingsRequest) returns (trader_accounts.SetRestartSettingsResponse);
+
+    rpc GetTraderAccountsByOrderIds(trader_accounts.GetTraderAccountsByOrderIdsRequest) returns (trader_accounts.GetTraderAccountsByOrderIdsResponse);
 
     rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
