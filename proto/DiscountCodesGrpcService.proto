@@ -499,6 +499,9 @@ message WebsitePromoBar {
     int64 updated_at = 6;
     // Back-office user email (or tool name) of the last save
     string updated_by = 7;
+    // Optional text the site shows apart from the main text. All empty = no badge; when any language
+    // is set, EN is required (WEBSITE_OFFER_TEXT_IS_EMPTY); an empty language falls back to EN
+    WebsiteOfferTexts badge = 8;
 }
 
 // The badge of a package in the challenge selector. A package has at most one active offer at a time.
