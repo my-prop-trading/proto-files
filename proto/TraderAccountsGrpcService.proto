@@ -836,6 +836,17 @@ message GetRestartOffersResponse {
     repeated trader_accounts.RestartOffer Items = 1;
 }
 
+// PROP25-2874: open offers that are not paid and end in (ExpiresAfter, ExpiresBefore], for the
+// "offer ends soon" reminder in the bell. Unix microseconds.
+message GetOpenRestartOffersExpiringRequest {
+    int64 ExpiresAfter = 1;
+    int64 ExpiresBefore = 2;
+}
+
+message GetOpenRestartOffersExpiringResponse {
+    repeated trader_accounts.RestartOffer Items = 1;
+}
+
 // The trader app received the offer. Only the first call does anything (and publishes Shown).
 message MarkRestartOfferShownRequest {
     string FailedTraderAccountId = 1;
@@ -946,6 +957,7 @@ service TraderAccountsGrpcService {
     // PROP25-2819 Challenge Restart
     rpc ClaimRestartOffer(trader_accounts.ClaimRestartOfferRequest) returns (trader_accounts.ClaimRestartOfferResponse);
     rpc GetRestartOffers(trader_accounts.GetRestartOffersRequest) returns (trader_accounts.GetRestartOffersResponse);
+    rpc GetOpenRestartOffersExpiring(trader_accounts.GetOpenRestartOffersExpiringRequest) returns (trader_accounts.GetOpenRestartOffersExpiringResponse);
     rpc MarkRestartOfferShown(trader_accounts.MarkRestartOfferShownRequest) returns (trader_accounts.MarkRestartOfferShownResponse);
     rpc CreateRestartAccount(trader_accounts.CreateRestartAccountRequest) returns (trader_accounts.CreateRestartAccountResponse);
     rpc GetRestartSettings(trader_accounts.GetRestartSettingsRequest) returns (trader_accounts.RestartSettings);
