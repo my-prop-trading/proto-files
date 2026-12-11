@@ -124,6 +124,9 @@ message VolumeSettings {
   // hardcoded constant, so it is one source of truth with the packages.
   int64 avg_min_cents = 4;
   int64 avg_max_cents = 5;
+  // PROP25-2892: no generated day gets more payouts than this. 0 = not set (snapshots
+  // saved before the field existed), the service reads it as 20.
+  uint32 max_rows_per_day = 6;
 }
 
 message PackageSetting {
