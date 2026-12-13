@@ -974,9 +974,8 @@ message UndoRptDeductionGrpcResponse {
 }
 
 // ===== Risk Detection (alerts on prohibited trading strategies; accounts are never changed) =====
-// Times are unix microseconds. Trade times and observation windows are in the account's platform
-// time, as in its trade history; every other time is UTC.
-// HFT and Hyperactivity judge order requests, whose times and windows are UTC.
+// Times are unix microseconds UTC, trade times too: MT5 history, kept in server time, is moved to UTC.
+// A Copy Trading or Hedging alert is a case: one alert, one status for every account it involves.
 
 enum RiskDetectorGrpc {
   RISK_DETECTOR_QUICK_STRIKE = 0;
@@ -986,7 +985,18 @@ enum RiskDetectorGrpc {
   RISK_DETECTOR_HFT = 4;
   RISK_DETECTOR_HYPERACTIVITY = 5;
   RISK_DETECTOR_LATENCY = 6;
-  RISK_DETECTOR_ARBITRAGE = 7;
+  RISK_DETECTOR_ARBITRAGE = 7 [deprecated = true];  // replaced by Copy Trading and Hedging
+  RISK_DETECTOR_COPY_TRADING = 8;
+  RISK_DETECTOR_HEDGING = 9;
+}
+
+// How two accounts of different clients are linked by a shared device or IP, weakest first.
+enum RiskLinkStrengthGrpc {
+  RISK_LINK_NOT_AVAILABLE = 0;  // no device and IP data for the platform
+  RISK_LINK_NONE = 1;
+  RISK_LINK_WEAK = 2;
+  RISK_LINK_MEDIUM = 3;
+  RISK_LINK_STRONG = 4;
 }
 
 // Listed from the most urgent.
@@ -1050,6 +1060,7 @@ message RiskGamblingParamsGrpcModel {
 }
 
 // Arbitrage: positions on the same symbol opened close together on linked accounts of one platform.
+// Deprecated: replaced by Copy Trading and Hedging.
 message RiskArbitrageParamsGrpcModel {
   int32 max_time_gap_secs = 1;      // the two opens of a correlated execution, at most this apart
   int32 investigation_trigger = 2;  // correlated executions in the observation period
@@ -1093,6 +1104,29 @@ message RiskHyperactivityParamsGrpcModel {
   int32 observation_period_minutes = 6;
 }
 
+// Copy Trading: the same trades on accounts of different clients. A mirrored pair is two positions
+// on the same symbol and side, opened and closed close together; each joins one pair at most per
+// other account. Accounts of one client are never paired.
+message RiskCopyTradingParamsGrpcModel {
+  int32 open_time_gap_secs = 1;           // the two opens, at most this apart
+  int32 close_time_gap_secs = 2;          // the two closes, at most this apart
+  int32 repeated_copied_trades = 3;       // mirrored pairs of two clients in the observation period
+  double copied_trade_share_percent = 4;  // 0..100, of the closed positions on the paired accounts of the client with fewer
+  int32 observation_period_hours = 5;
+}
+
+// Hedging: opposite positions on the same symbol on different accounts, of one client or of two. An
+// opposite pair is two positions on opposite sides, opened close together and held open together;
+// each joins one pair at most per other account.
+message RiskHedgingParamsGrpcModel {
+  int32 open_time_gap_secs = 1;             // the two opens, at most this apart
+  int32 min_overlap_secs = 2;               // held open together at least this long
+  int32 repeated_opposite_trades = 3;       // opposite pairs of two accounts in the observation period
+  double offset_share_percent = 4;          // 0..100, a pair's smaller position of its larger, in lots
+  double daily_loss_proximity_percent = 5;  // 0..100, of the daily loss limit; flags a losing side, not a condition
+  int32 observation_period_hours = 6;
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -1107,11 +1141,13 @@ message RiskDetectorSettingsGrpcModel {
     RiskQuickStrikeParamsGrpcModel quick_strike = 8;
     RiskGridParamsGrpcModel grid = 9;
     RiskGamblingParamsGrpcModel gambling = 10;
-    RiskArbitrageParamsGrpcModel arbitrage = 11;
+    RiskArbitrageParamsGrpcModel arbitrage = 11 [deprecated = true];
     RiskHftParamsGrpcModel hft = 12;
     RiskHyperactivityParamsGrpcModel hyperactivity = 13;
     RiskTickScalpingParamsGrpcModel tick_scalping = 14;
     RiskLatencyParamsGrpcModel latency = 15;
+    RiskCopyTradingParamsGrpcModel copy_trading = 16;
+    RiskHedgingParamsGrpcModel hedging = 17;
   }
 }
 
@@ -1170,6 +1206,30 @@ message RiskAlertGrpcModel {
   RiskAlertStatusGrpc status = 13;
   optional bool confirmed = 14;          // review outcome; kept when the alert is closed
   repeated RiskConditionGrpcModel conditions = 15;  // of the first hit
+  repeated RiskAlertAccountGrpcModel accounts = 16;  // a case: every account, the one above first; else empty
+  optional RiskLinkStrengthGrpc link_strength = 17;  // a case: strongest link between its clients; unset for one client
+}
+
+// An account a case involves.
+message RiskAlertAccountGrpcModel {
+  string trader_account_id = 1;
+  string client_id = 2;
+  int32 platform_id = 3;
+  string platform_account_id = 4;
+  int32 account_type = 5;  // 0 = demo, 1 = live
+  string trading_package_id = 6;
+  int32 phase = 7;
+}
+
+// Another account of a client a case involves.
+message RiskAssociatedAccountGrpcModel {
+  string trader_account_id = 1;
+  string client_id = 2;
+  int32 platform_id = 3;
+  int32 account_type = 4;  // 0 = demo, 1 = live
+  string trading_package_id = 5;
+  int32 phase = 6;
+  int32 status = 7;        // TraderAccountStatusModel value
 }
 
 // A status change, a comment, or both, made at once.
@@ -1180,7 +1240,7 @@ message RiskAlertEventGrpcModel {
   optional string comment = 4;
 }
 
-// Alerts of one account by one detector.
+// Alerts of one account by one detector; a case is in the group of each account it involves.
 message RiskAlertGroupGrpcModel {
   string trader_account_id = 1;
   RiskDetectorGrpc detector = 2;
@@ -1229,11 +1289,12 @@ message GetRiskAlertsGrpcRequest {
   optional RiskAlertStatusGrpc status = 4;
   optional int64 created_from = 5;
   optional int64 created_to = 6;
-  optional string client_id = 7;
-  optional string trader_account_id = 8;
+  optional string client_id = 7;          // a case matches by any of its accounts
+  optional string trader_account_id = 8;  // a case matches by any of its accounts
   bool grouped = 9;  // pages groups by account and detector instead of alerts
   int32 take = 10;
   int32 skip = 11;
+  repeated RiskLinkStrengthGrpc link_strengths = 12;  // cases with any of them; empty = every alert
 }
 message GetRiskAlertsGrpcResponse {
   repeated RiskAlertGrpcModel items = 1;        // not grouped: newest first
@@ -1249,6 +1310,7 @@ message GetRiskAlertGrpcResponse {
   repeated RiskAlertHitGrpcModel hits = 2;        // oldest first
   repeated RiskAlertEventGrpcModel events = 3;    // oldest first
   repeated RiskAlertGrpcModel client_alerts = 4;  // other alerts of the client, newest first
+  repeated RiskAssociatedAccountGrpcModel associated_accounts = 5;  // a case: other accounts of its clients
 }
 
 enum UpdateRiskAlertResultGrpc {
@@ -1269,6 +1331,7 @@ message UpdateRiskAlertGrpcResponse {
   optional RiskAlertGrpcModel item = 2;
 }
 
+// A case counts for each of its accounts and clients.
 message GetRiskAlertCountsGrpcRequest {
   optional string client_id = 1;
   optional string trader_account_id = 2;
@@ -1305,8 +1368,8 @@ message RunRiskReplayGrpcResponse {
   RunRiskReplayResultGrpc result = 1;
   optional string error = 2;                         // what is invalid
   int32 account_count = 3;
-  int32 alert_count = 4;
-  repeated RiskReplayAccountGrpcModel accounts = 5;  // most alerts first
+  int32 alert_count = 4;                             // a case counts once
+  repeated RiskReplayAccountGrpcModel accounts = 5;  // most alerts first; a case counts for each
 }
 
 service TradingControlGrpcService {
