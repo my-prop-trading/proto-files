@@ -974,11 +974,8 @@ message UndoRptDeductionGrpcResponse {
 }
 
 // ===== Risk Detection (alerts on prohibited trading strategies; accounts are never changed) =====
-// Times are unix microseconds. Trade times and observation windows are in the account's platform
-// time, as in its trade history; every other time is UTC.
-// HFT and Hyperactivity judge order requests, whose times and windows are UTC.
-// Copy Trading and Hedging pair trades of different accounts on any platform, so their trade times
-// and windows are UTC. Their alert is a case: one alert, one status for every account it involves.
+// Times are unix microseconds UTC, trade times too: MT5 history, kept in server time, is moved to UTC.
+// A Copy Trading or Hedging alert is a case: one alert, one status for every account it involves.
 
 enum RiskDetectorGrpc {
   RISK_DETECTOR_QUICK_STRIKE = 0;
