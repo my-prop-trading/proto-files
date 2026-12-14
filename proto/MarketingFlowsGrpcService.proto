@@ -189,6 +189,23 @@ message UpdateSurveySettingsResponse {
     marketing.SurveyModel Survey = 1;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Affiliate program settings (BO: Settings → Affiliates) — PROP25-3078
+// Orders for an excluded package are not sent to TrackNow.
+// ─────────────────────────────────────────────────────────────────────────────
+
+message AffiliateSettingsModel {
+    repeated string ExcludedPackageIds = 1;
+    optional int64 UpdatedAt = 2; // unix microseconds; unset until the first save
+    optional string UpdatedBy = 3;
+}
+
+// Replaces the whole list. Duplicates and empty ids are dropped.
+message SaveAffiliateSettingsRequest {
+    repeated string ExcludedPackageIds = 1;
+    string UpdatedBy = 2;
+}
+
 service MarketingFlowsGrpcService {
     rpc SaveQuizResult(marketing.SaveQuizResultRequest) returns (marketing.SaveQuizResultResponse);
     rpc GetPaginatedQuizResults(marketing.GetPaginatedQuizResultsRequest) returns (marketing.GetPaginatedQuizResultsResponse);
@@ -200,5 +217,8 @@ service MarketingFlowsGrpcService {
     rpc GetSurveys(google.protobuf.Empty) returns (marketing.GetSurveysResponse);
     rpc CreateSurvey(marketing.CreateSurveyRequest) returns (marketing.CreateSurveyResponse);
     rpc UpdateSurveySettings(marketing.UpdateSurveySettingsRequest) returns (marketing.UpdateSurveySettingsResponse);
+    // Affiliate program — back-office
+    rpc GetAffiliateSettings(google.protobuf.Empty) returns (marketing.AffiliateSettingsModel);
+    rpc SaveAffiliateSettings(marketing.SaveAffiliateSettingsRequest) returns (marketing.AffiliateSettingsModel);
     rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }

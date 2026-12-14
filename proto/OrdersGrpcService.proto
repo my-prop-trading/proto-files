@@ -79,6 +79,7 @@ message Order {
   optional int32 PaymentProviderId = 38;
   optional string CardToken = 39;
   optional string CardBin = 40;
+  double AddonsPrice = 41; // add-ons part of the order price, after discount
 }
 
 message CreateTraderAccountOrderRequest {
