@@ -225,9 +225,19 @@ enum MockOrderRequestKind {
   MOCK_ORDER_REQUEST_KIND_PENDING = 2;
   MOCK_ORDER_REQUEST_KIND_MODIFY = 3; // price, stop loss or take profit
   MOCK_ORDER_REQUEST_KIND_CANCEL = 4; // pending order removed
+  MOCK_ORDER_REQUEST_KIND_PENDING_FILL = 5; // the platform triggered a pending order
+  MOCK_ORDER_REQUEST_KIND_STOP_LOSS = 6; // the platform closed a position at its stop loss
+  MOCK_ORDER_REQUEST_KIND_TAKE_PROFIT = 7; // the platform closed a position at its take profit
 }
 
-// One order request as if the account's terminal had sent it.
+enum MockOrderRequestOutcome {
+  MOCK_ORDER_REQUEST_OUTCOME_CONFIRMED = 0;
+  MOCK_ORDER_REQUEST_OUTCOME_REJECTED = 1; // refused when sent; terminal kinds only
+  MOCK_ORDER_REQUEST_OUTCOME_FAILED = 2; // a pending order the platform failed to trigger; PENDING_FILL only
+}
+
+// One order request as if the account's terminal had sent it, or the platform had executed it on
+// its own (PENDING_FILL, STOP_LOSS, TAKE_PROFIT).
 message MockOrderRequestItem {
   MockOrderRequestKind Kind = 1;
   MockPositionSide Side = 2;
@@ -235,11 +245,11 @@ message MockOrderRequestItem {
   double Lots = 4;
   string Ticket = 5; // the position or pending order it refers to; empty for a new order
   optional int64 OccurredAt = 6; // default now; never in the future
+  MockOrderRequestOutcome Outcome = 7;
 }
 
-// Publishes order requests on the trading-platform-order topic, as a real bridge reports what a
-// terminal sent; the account and its trades do not change. All or nothing: every item is
-// validated first.
+// Publishes order requests on the trading-platform-order topic, as a real bridge reports them;
+// the account and its trades do not change. All or nothing: every item is validated first.
 message PublishOrderRequestsRequest {
   string PlatformAccountId = 1;
   repeated MockOrderRequestItem Requests = 2; // 1..5000
