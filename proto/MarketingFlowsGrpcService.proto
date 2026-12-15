@@ -206,6 +206,43 @@ message SaveAffiliateSettingsRequest {
     string UpdatedBy = 2;
 }
 
+// PROP25-3075: support marks a paid order as refunded or charged back in the back office; the
+// affiliate conversion of the order is set to DENIED in TrackNow (API v2), so the commission is
+// cancelled. Nothing is stored on our side: the author and reason go into the conversion comment.
+enum AffiliateConversionDenyReason {
+    AFFILIATE_CONVERSION_DENY_REASON_REFUND = 0;
+    AFFILIATE_CONVERSION_DENY_REASON_CHARGEBACK = 1;
+}
+
+enum AffiliateConversionDenyResult {
+    // TrackNow set the conversion to DENIED
+    AFFILIATE_CONVERSION_DENY_RESULT_DENIED = 0;
+    // TrackNow has no conversion for this order (no affiliate attribution, excluded package, ...)
+    AFFILIATE_CONVERSION_DENY_RESULT_NOT_FOUND = 1;
+    // The order does not exist, belongs to another client or is not paid (Successful)
+    AFFILIATE_CONVERSION_DENY_RESULT_ORDER_NOT_PAID = 2;
+    // TrackNow did not answer, refused the API key, or answered an unexpected status; see Error.
+    // Safe to repeat: the update is idempotent
+    AFFILIATE_CONVERSION_DENY_RESULT_FAILED = 3;
+}
+
+message DenyAffiliateConversionRequest {
+    string OrderId = 1;
+    AffiliateConversionDenyReason Reason = 2;
+    // Free text from support; goes into the TrackNow conversion comment
+    optional string Comment = 3;
+    // Back-office user email; goes into the TrackNow conversion comment
+    string RequestedBy = 4;
+    // Owner of the order; an order of another client is ORDER_NOT_PAID
+    string ClientId = 5;
+}
+
+message DenyAffiliateConversionResponse {
+    AffiliateConversionDenyResult Result = 1;
+    // Set for FAILED
+    optional string Error = 2;
+}
+
 service MarketingFlowsGrpcService {
     rpc SaveQuizResult(marketing.SaveQuizResultRequest) returns (marketing.SaveQuizResultResponse);
     rpc GetPaginatedQuizResults(marketing.GetPaginatedQuizResultsRequest) returns (marketing.GetPaginatedQuizResultsResponse);
@@ -220,5 +257,6 @@ service MarketingFlowsGrpcService {
     // Affiliate program — back-office
     rpc GetAffiliateSettings(google.protobuf.Empty) returns (marketing.AffiliateSettingsModel);
     rpc SaveAffiliateSettings(marketing.SaveAffiliateSettingsRequest) returns (marketing.AffiliateSettingsModel);
+    rpc DenyAffiliateConversion(marketing.DenyAffiliateConversionRequest) returns (marketing.DenyAffiliateConversionResponse);
     rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
