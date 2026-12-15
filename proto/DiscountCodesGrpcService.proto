@@ -41,6 +41,9 @@ message DiscountCode {
     optional string promo_campaign_key = 37;
     // PROP25-2768: computed when the code is read, see DiscountCodeStatus
     DiscountCodeStatus status = 38;
+    // PROP25-3076: affiliate code (Percent only). At checkout it gives the higher of its own percent and the
+    // percent of the official site promo live for the package (website challenge offer or promo bar code)
+    bool is_affiliate = 39;
 }
 
 // PROP25-2768: state of a code at the moment it is read. Checked in this order:
@@ -111,6 +114,8 @@ message CreateDiscountCodeRequest{
     repeated DiscountCodePackagePercent package_percents = 29;
     repeated int32 trading_platform_ids = 30;
     optional string owner_client_id = 31;
+    // PROP25-3076: see DiscountCode
+    bool is_affiliate = 32;
 }
 
 message CreateDiscountCodeResponse {
@@ -145,6 +150,8 @@ message UpdateDiscountCodeRequest{
     repeated DiscountCodePackagePercent package_percents = 29;
     repeated int32 trading_platform_ids = 30;
     optional string owner_client_id = 31;
+    // PROP25-3076: see DiscountCode. Update replaces the whole code: send the current value to keep it
+    bool is_affiliate = 32;
 }
 
 message UpdateDiscountCodeResponse {
@@ -259,6 +266,8 @@ enum DiscountCodesError {
   WEBSITE_OFFER_PERSONAL_CODE = 24;
   // PROP25-3018 Save website promo bar / offer: date_starts or date_ends is empty (0)
   WEBSITE_OFFER_DATES_ARE_EMPTY = 25;
+  // PROP25-3076 Create / Update (and groups, via Status::invalid_argument): an affiliate code must be Percent
+  AFFILIATE_CODE_MUST_BE_PERCENT = 26;
 }
 
 message GetDiscountCodeForTradingPackageIdRequest {
@@ -310,6 +319,8 @@ message GetDiscountCodeAggregatedByGroupRequest {
   optional string promo_campaign_key = 9;
   // PROP25-2768: only codes in this status (see DiscountCodeStatus); absent = any
   optional DiscountCodeStatus status = 10;
+  // PROP25-3076: true = affiliate codes only, false = non-affiliate codes only, absent = both
+  optional bool is_affiliate = 11;
 }
 
 message GetDiscountCodeAggregatedByGroupCountRequest {
@@ -324,6 +335,8 @@ message GetDiscountCodeAggregatedByGroupCountRequest {
   // PROP25-2768: same filters as GetDiscountCodeAggregatedByGroupRequest
   optional string promo_campaign_key = 7;
   optional DiscountCodeStatus status = 8;
+  // PROP25-3076: same filter as GetDiscountCodeAggregatedByGroupRequest
+  optional bool is_affiliate = 9;
 }
 
 message GetDiscountCodeAggregatedByGroupCountResponse {
