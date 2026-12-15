@@ -233,6 +233,8 @@ message DenyAffiliateConversionRequest {
     optional string Comment = 3;
     // Back-office user email; goes into the TrackNow conversion comment
     string RequestedBy = 4;
+    // Owner of the order (orders GetOrder looks the order up by order and client)
+    string ClientId = 5;
 }
 
 message DenyAffiliateConversionResponse {
