@@ -1248,6 +1248,7 @@ message RiskAlertGroupGrpcModel {
   int64 last_created_at = 4;
   RiskAlertStatusGrpc most_urgent_status = 5;
   repeated RiskAlertGrpcModel items = 6;  // newest first
+  string platform_account_id = 7;         // login of the account
 }
 
 message GetRiskDetectionSettingsGrpcRequest {}
@@ -1295,6 +1296,7 @@ message GetRiskAlertsGrpcRequest {
   int32 take = 10;
   int32 skip = 11;
   repeated RiskLinkStrengthGrpc link_strengths = 12;  // cases with any of them; empty = every alert
+  optional string platform_account_id = 13;  // login, any letter case; a case matches by any of its accounts
 }
 message GetRiskAlertsGrpcResponse {
   repeated RiskAlertGrpcModel items = 1;        // not grouped: newest first
