@@ -975,7 +975,8 @@ message UndoRptDeductionGrpcResponse {
 
 // ===== Risk Detection (alerts on prohibited trading strategies; accounts are never changed) =====
 // Times are unix microseconds UTC, trade times too: MT5 history, kept in server time, is moved to UTC.
-// A Copy Trading or Hedging alert is a case: one alert, one status for every account it involves.
+// A Copy Trading, Hedging or Group Trading alert is a case: one alert, one status for every account
+// it involves.
 
 enum RiskDetectorGrpc {
   RISK_DETECTOR_QUICK_STRIKE = 0;
@@ -988,6 +989,7 @@ enum RiskDetectorGrpc {
   RISK_DETECTOR_ARBITRAGE = 7 [deprecated = true];  // replaced by Copy Trading and Hedging
   RISK_DETECTOR_COPY_TRADING = 8;
   RISK_DETECTOR_HEDGING = 9;
+  RISK_DETECTOR_GROUP_TRADING = 10;
 }
 
 // How two accounts of different clients are linked by a shared device or IP, weakest first.
@@ -1129,6 +1131,19 @@ message RiskHedgingParamsGrpcModel {
   int32 observation_period_hours = 6;
 }
 
+// Group Trading: three clients or more trading together, by its own mirrored and opposite pairs
+// between clients. A group starts from two clients with enough pairs; a client joins with enough
+// mirrored pairs with all its members together, or enough opposite pairs with one of them.
+message RiskGroupTradingParamsGrpcModel {
+  int32 open_time_gap_secs = 1;          // the two opens, at most this apart
+  int32 close_time_gap_secs = 2;         // the two closes of a mirrored pair, at most this apart
+  int32 min_overlap_secs = 3;            // an opposite pair held open together at least this long
+  double offset_share_percent = 4;       // 0..100, an opposite pair's smaller position of its larger, in lots
+  int32 repeated_trades_per_member = 5;  // pairs that join a client to the group in the observation period
+  int32 group_size = 6;                  // clients of a group, at least
+  int32 observation_period_hours = 7;
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -1150,6 +1165,7 @@ message RiskDetectorSettingsGrpcModel {
     RiskLatencyParamsGrpcModel latency = 15;
     RiskCopyTradingParamsGrpcModel copy_trading = 16;
     RiskHedgingParamsGrpcModel hedging = 17;
+    RiskGroupTradingParamsGrpcModel group_trading = 18;
   }
 }
 
