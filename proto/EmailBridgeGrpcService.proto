@@ -80,6 +80,8 @@ enum EmailType {
     RPT_WARNING = 68;
     RPT_WARNING_SHORT = 69;
     RPT_FUNDED_LIMIT = 70;
+    // PROP25-2928 Email verification: one-time confirmation link.
+    CONFIRM_EMAIL = 71;
 }
 
 enum Error {

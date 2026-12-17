@@ -97,6 +97,29 @@ message SetClientNotificationSettingsResponse {
   OperationResult Result = 1;
 }
 
+// ===== Email Verification (table "email-verification-settings", pk "*", rk "settings") =====
+// PROP25-2928. Read by the trader credentials service when used; an unset field = not configured.
+
+message EmailVerificationSettings {
+  // Lifetime of a confirmation link, applied when the link is issued; also shown in the email.
+  optional uint32 LinkLifetimeMinutes = 1;
+  // Minimum time between two resend requests of one client.
+  optional uint32 ResendCooldownSeconds = 2;
+  // Resend requests allowed per client within 24 hours.
+  optional uint32 ResendDailyLimit = 3;
+}
+
+message GetEmailVerificationSettingsRequest {}
+message GetEmailVerificationSettingsResponse {
+  optional EmailVerificationSettings Item = 1;
+}
+message SetEmailVerificationSettingsRequest {
+  EmailVerificationSettings Item = 1;
+}
+message SetEmailVerificationSettingsResponse {
+  OperationResult Result = 1;
+}
+
 // ===== Highlight Card (table "highlight-card-settings", pk "highlight-card", rk "settings") =====
 
 message HighlightCardItem {
@@ -368,6 +391,10 @@ service BackofficeFlowsGrpcService {
   // Client Notifications
   rpc GetClientNotificationSettings(GetClientNotificationSettingsRequest) returns (GetClientNotificationSettingsResponse);
   rpc SetClientNotificationSettings(SetClientNotificationSettingsRequest) returns (SetClientNotificationSettingsResponse);
+
+  // Email Verification (PROP25-2928)
+  rpc GetEmailVerificationSettings(GetEmailVerificationSettingsRequest) returns (GetEmailVerificationSettingsResponse);
+  rpc SetEmailVerificationSettings(SetEmailVerificationSettingsRequest) returns (SetEmailVerificationSettingsResponse);
 
   // Highlight Card
   rpc GetHighlightCard(GetHighlightCardRequest) returns (GetHighlightCardResponse);

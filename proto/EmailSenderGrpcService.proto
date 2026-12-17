@@ -413,6 +413,16 @@ message SendRptViolationRequest{
     RptViolationEmail Email = 13;
 }
 
+// PROP25-2928 Email verification: the "Confirm your email" email with a one-time link.
+// Token is the raw one-time token; emailsender builds the link from the brand home page URL.
+// LinkLifetimeMinutes fills the lifetime placeholder, e.g. "1 hour".
+message SendConfirmEmailRequest{
+    email_sender.EmailDestination Destination = 1;
+    string ClientId = 2;
+    string Token = 3;
+    uint32 LinkLifetimeMinutes = 4;
+}
+
 message SendAccountReviewReadyRequest{
     email_sender.EmailDestination Destination = 1;
     string ClientId = 2;
@@ -620,4 +630,6 @@ service EmailSenderGrpcService {
     rpc SendAccountGrantedLiveContractRequired(SendAccountGrantedLiveContractRequiredRequest) returns (email_sender.EmailSentResponse);
     // PROP25-2924 Risk Per Trade Idea
     rpc SendRptViolation(SendRptViolationRequest) returns (email_sender.EmailSentResponse);
+    // PROP25-2928 Email verification
+    rpc SendConfirmEmail(SendConfirmEmailRequest) returns (email_sender.EmailSentResponse);
 }

@@ -62,6 +62,9 @@ enum RealtimeTopic {
     REALTIME_TOPIC_UNSPECIFIED = 0;
     // Bell notifications. data = NotificationsEvent. Source: client notifications service.
     REALTIME_TOPIC_NOTIFICATIONS = 1;
+    // The client confirmed the email (PROP25-2928). data = EmailVerifiedEvent. Source: trader
+    // credentials service.
+    REALTIME_TOPIC_EMAIL_VERIFIED = 2;
 }
 
 // ---------- Topic payloads ----------
@@ -78,4 +81,10 @@ message NotificationsEvent {
     // (soft breach rollup) or pinned again. False when only the badge changed: read on any
     // device, pin resolved, button shown or hidden.
     bool is_new = 3;
+}
+
+// The client's email is confirmed, from any browser or device: the dashboard closes the email
+// verification popup without a reload.
+message EmailVerifiedEvent {
+    int64 verified_at = 1;
 }
