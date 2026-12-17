@@ -285,6 +285,8 @@ message AccountTradeModel {
   double UsedMargin = 19; // used margin per position (0 for closed trades)
   CloseReason CloseReason = 20; // what triggered the close (manual / SL / TP / stop-out / other)
   optional int64 SlTpChangedAt = 21; // when Sl or Tp last changed on the platform, unix microseconds; unset when the platform does not report it
+  optional int64 PreciseOpenTime = 22; // OpenTime to the platform's own precision, same clock; unset when the platform does not report it
+  optional int64 PreciseCloseTime = 23; // CloseTime to the platform's own precision, same clock; unset when the platform does not report it or the trade is open
 }
 
 message GetTimeRequest {
