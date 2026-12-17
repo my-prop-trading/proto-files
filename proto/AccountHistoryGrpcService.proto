@@ -63,6 +63,8 @@ message AccountTradeModel {
   string ClientId = 24;
   double UsedMargin = 25;
   CloseReason CloseReason = 26;
+  optional int64 PreciseOpenTime = 27; // OpenTime to the platform's own precision, same clock; unset when the platform does not report it
+  optional int64 PreciseCloseTime = 28; // CloseTime to the platform's own precision, same clock; unset when the platform does not report it or the trade is open
 }
 
 message GetByTraderAccountIdRequest {
