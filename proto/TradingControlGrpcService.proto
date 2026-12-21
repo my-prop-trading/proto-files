@@ -990,6 +990,15 @@ enum RiskDetectorGrpc {
   RISK_DETECTOR_COPY_TRADING = 8;
   RISK_DETECTOR_HEDGING = 9;
   RISK_DETECTOR_GROUP_TRADING = 10;
+  RISK_DETECTOR_ONE_SIDED_BETTING = 11;
+  RISK_DETECTOR_ONE_DIRECTIONAL_BETTING = 12;
+}
+
+// What one direction is in One-sided and One-directional Betting; its share is always of the whole
+// account's window.
+enum RiskDirectionScopeGrpc {
+  RISK_DIRECTION_SCOPE_PER_SYMBOL = 0;   // one side of one symbol
+  RISK_DIRECTION_SCOPE_ALL_SYMBOLS = 1;  // one side of every symbol
 }
 
 // How two accounts of different clients are linked by a shared device or IP, weakest first.
@@ -1144,6 +1153,22 @@ message RiskGroupTradingParamsGrpcModel {
   int32 observation_period_hours = 7;
 }
 
+// One-sided Betting: most of the positive profit made by positions in one direction.
+message RiskOneSidedBettingParamsGrpcModel {
+  double directional_profit_share_percent = 1;  // 0..100, of all positive profit in the window
+  int32 min_trades = 2;                         // closed positions in the window, at least
+  int32 observation_period_hours = 3;
+  RiskDirectionScopeGrpc scope = 4;
+}
+
+// One-directional Betting: most of the closed positions in one direction, whatever their result.
+message RiskOneDirectionalBettingParamsGrpcModel {
+  double directional_trade_share_percent = 1;  // 0..100, of all closed positions in the window
+  int32 min_trades = 2;                        // closed positions in the window, at least
+  int32 observation_period_hours = 3;
+  RiskDirectionScopeGrpc scope = 4;
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -1166,6 +1191,8 @@ message RiskDetectorSettingsGrpcModel {
     RiskCopyTradingParamsGrpcModel copy_trading = 16;
     RiskHedgingParamsGrpcModel hedging = 17;
     RiskGroupTradingParamsGrpcModel group_trading = 18;
+    RiskOneSidedBettingParamsGrpcModel one_sided_betting = 19;
+    RiskOneDirectionalBettingParamsGrpcModel one_directional_betting = 20;
   }
 }
 
