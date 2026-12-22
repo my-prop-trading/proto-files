@@ -992,6 +992,7 @@ enum RiskDetectorGrpc {
   RISK_DETECTOR_GROUP_TRADING = 10;
   RISK_DETECTOR_ONE_SIDED_BETTING = 11;
   RISK_DETECTOR_ONE_DIRECTIONAL_BETTING = 12;
+  RISK_DETECTOR_EA_USAGE = 13;
 }
 
 // What one direction is in One-sided and One-directional Betting; its share is always of the whole
@@ -1169,6 +1170,13 @@ message RiskOneDirectionalBettingParamsGrpcModel {
   RiskDirectionScopeGrpc scope = 4;
 }
 
+// EA Usage: an EA allowed on an account whose package prohibits it, raised once per account. On MT5
+// an EA is allowed when the account's group name ends with "ea-permitted".
+message RiskEaUsageParamsGrpcModel {
+  repeated double prohibited_account_sizes = 1;  // package starting balances; every package of the size, future ones too
+  repeated string prohibited_package_ids = 2;    // single packages, whatever their size
+}
+
 // Settings of one detector. Every save is a new version; the one in force at a moment is the
 // latest with effective_from at or before it.
 message RiskDetectorSettingsGrpcModel {
@@ -1193,6 +1201,7 @@ message RiskDetectorSettingsGrpcModel {
     RiskGroupTradingParamsGrpcModel group_trading = 18;
     RiskOneSidedBettingParamsGrpcModel one_sided_betting = 19;
     RiskOneDirectionalBettingParamsGrpcModel one_directional_betting = 20;
+    RiskEaUsageParamsGrpcModel ea_usage = 21;
   }
 }
 
