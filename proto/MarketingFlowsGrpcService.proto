@@ -243,6 +243,37 @@ message DenyAffiliateConversionResponse {
     optional string Error = 2;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Server GTM Preview header (BO: Settings → Integrations → Server GTM) — PROP25-3153
+// The X-Gtm-Server-Preview token of an open server GTM Preview window. While it is set, every
+// backend GTM event (purchase, challenge_pass, challenge_fail, ...) carries it, so the events show
+// in that Preview window. Empty = no header, normal sending. A saved value applies to the next
+// events without a redeploy. Every save is kept as a change: who, when, which value.
+// ─────────────────────────────────────────────────────────────────────────────
+
+message GtmPreviewHeaderChange {
+    // "" = the header was cleared
+    string Value = 1;
+    // unix microseconds
+    int64 ChangedAt = 2;
+    // Back-office user
+    string ChangedBy = 3;
+}
+
+message GetGtmPreviewHeaderResponse {
+    // Current value; "" = no header
+    string Value = 1;
+    // Newest first, at most 50
+    repeated GtmPreviewHeaderChange History = 2;
+}
+
+message SaveGtmPreviewHeaderRequest {
+    // "" clears the header. Spaces around it and a pasted "X-Gtm-Server-Preview:" prefix are dropped
+    string Value = 1;
+    // Back-office user
+    string ChangedBy = 2;
+}
+
 service MarketingFlowsGrpcService {
     rpc SaveQuizResult(marketing.SaveQuizResultRequest) returns (marketing.SaveQuizResultResponse);
     rpc GetPaginatedQuizResults(marketing.GetPaginatedQuizResultsRequest) returns (marketing.GetPaginatedQuizResultsResponse);
@@ -258,5 +289,8 @@ service MarketingFlowsGrpcService {
     rpc GetAffiliateSettings(google.protobuf.Empty) returns (marketing.AffiliateSettingsModel);
     rpc SaveAffiliateSettings(marketing.SaveAffiliateSettingsRequest) returns (marketing.AffiliateSettingsModel);
     rpc DenyAffiliateConversion(marketing.DenyAffiliateConversionRequest) returns (marketing.DenyAffiliateConversionResponse);
+    // Server GTM Preview header — back-office
+    rpc GetGtmPreviewHeader(google.protobuf.Empty) returns (marketing.GetGtmPreviewHeaderResponse);
+    rpc SaveGtmPreviewHeader(marketing.SaveGtmPreviewHeaderRequest) returns (marketing.GetGtmPreviewHeaderResponse);
     rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
