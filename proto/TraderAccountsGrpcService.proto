@@ -407,6 +407,12 @@ enum TraderAccountError {
   UNAUTHORIZED = 3;
   NO_PERSONAL_DATA = 4;
   TRADER_ACCOUNT_WRONG_STATUS = 5;
+  // The account's platform cannot do the requested operation.
+  PLATFORM_NOT_SUPPORTED = 6;
+  // The platform refused the operation.
+  PLATFORM_REJECTED = 7;
+  // The account has no platform login yet.
+  NO_CREDENTIALS = 8;
 }
 
 // Live account activation (PROP25-2366): the activation fee of an evaluation-only package has
@@ -453,6 +459,26 @@ message SetAccountDisplayNameResponse {
 
 message SetAccountDisplayNameResponseBody {
   trader_accounts.TraderAccount TraderAccount = 1;
+}
+
+// PROP25-3167: sets a newly generated trade password on the platform and stores it as the
+// account's credentials. Platforms without login-and-password credentials -> PLATFORM_NOT_SUPPORTED.
+message ChangeTradePasswordRequest {
+  string TraderAccountId = 1;
+  // Who asked for the change, for the audit log.
+  string ChangedBy = 2;
+}
+
+message ChangeTradePasswordResponse {
+  oneof response {
+    trader_accounts.ChangeTradePasswordResponseBody Body = 1;
+    trader_accounts.TraderAccountError Error = 2;
+  }
+}
+
+// The new password is not returned; it is read with the account credentials.
+message ChangeTradePasswordResponseBody {
+  string Login = 1;
 }
 
 message GetBlockedTraderAccountsRequest {
@@ -915,6 +941,8 @@ service TraderAccountsGrpcService {
     rpc MarkActivationPaid(trader_accounts.MarkActivationPaidRequest) returns (trader_accounts.MarkActivationPaidResponse);
 
     rpc SetAccountDisplayName(trader_accounts.SetAccountDisplayNameRequest) returns (trader_accounts.SetAccountDisplayNameResponse);
+
+    rpc ChangeTradePassword(trader_accounts.ChangeTradePasswordRequest) returns (trader_accounts.ChangeTradePasswordResponse);
 
     rpc GetTraderAccountsByAggregatedId(trader_accounts.GetTraderAccountsByAggregatedIRequest) returns (trader_accounts.GetTraderAccountsByAggregatedIResponse);
     rpc GetTraderAccountByIdPrefix(trader_accounts.GetTraderAccountByIdPrefixRequest) returns (trader_accounts.GetTraderAccountByIdPrefixResponse);
