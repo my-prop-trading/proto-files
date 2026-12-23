@@ -274,6 +274,67 @@ message SaveGtmPreviewHeaderRequest {
     string ChangedBy = 2;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Server GTM server URL (BO: Settings → Integrations → Server GTM) — PROP25-3153
+// The tagging server the backend GTM events are sent to, e.g. https://sst.onefunded.com. It lives
+// only here (no service setting). Empty = nothing is sent: events wait and a Warning is logged.
+// Every save is kept as a change: who, when, which value.
+// ─────────────────────────────────────────────────────────────────────────────
+
+message GtmServerUrlChange {
+    // "" = the URL was cleared
+    string Value = 1;
+    // unix microseconds
+    int64 ChangedAt = 2;
+    // Back-office user
+    string ChangedBy = 3;
+}
+
+message GetGtmServerUrlResponse {
+    // Current value; "" = not set, events are not sent
+    string Value = 1;
+    // Newest first, at most 50
+    repeated GtmServerUrlChange History = 2;
+}
+
+message SaveGtmServerUrlRequest {
+    // "" clears it. Otherwise an absolute https URL without path, query or fragment; spaces
+    // around it and a trailing "/" are dropped. Anything else: INVALID_ARGUMENT with the reason
+    string Value = 1;
+    // Back-office user
+    string ChangedBy = 2;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Server GTM test packages (BO: Settings → Integrations → Server GTM) — PROP25-3153
+// Packages whose manually granted orders count as a paid challenge, so challenge_pass /
+// challenge_fail are sent for them (draft packages included). purchase is still not sent for
+// manual grants. Every save is kept as a change: who, when, which list.
+// ─────────────────────────────────────────────────────────────────────────────
+
+message GtmTestPackagesChange {
+    // The whole list after this save; empty = cleared
+    repeated string PackageIds = 1;
+    // unix microseconds
+    int64 ChangedAt = 2;
+    // Back-office user
+    string ChangedBy = 3;
+}
+
+message GetGtmTestPackagesResponse {
+    // Current list of trader package ids
+    repeated string PackageIds = 1;
+    // Newest first, at most 50
+    repeated GtmTestPackagesChange History = 2;
+}
+
+message SaveGtmTestPackagesRequest {
+    // The whole new list (replaces the current one); blanks and duplicates are dropped
+    repeated string PackageIds = 1;
+    // Back-office user
+    string ChangedBy = 2;
+}
+
 service MarketingFlowsGrpcService {
     rpc SaveQuizResult(marketing.SaveQuizResultRequest) returns (marketing.SaveQuizResultResponse);
     rpc GetPaginatedQuizResults(marketing.GetPaginatedQuizResultsRequest) returns (marketing.GetPaginatedQuizResultsResponse);
@@ -292,5 +353,10 @@ service MarketingFlowsGrpcService {
     // Server GTM Preview header — back-office
     rpc GetGtmPreviewHeader(google.protobuf.Empty) returns (marketing.GetGtmPreviewHeaderResponse);
     rpc SaveGtmPreviewHeader(marketing.SaveGtmPreviewHeaderRequest) returns (marketing.GetGtmPreviewHeaderResponse);
+    // Server GTM server URL and test packages — back-office
+    rpc GetGtmServerUrl(google.protobuf.Empty) returns (marketing.GetGtmServerUrlResponse);
+    rpc SaveGtmServerUrl(marketing.SaveGtmServerUrlRequest) returns (marketing.GetGtmServerUrlResponse);
+    rpc GetGtmTestPackages(google.protobuf.Empty) returns (marketing.GetGtmTestPackagesResponse);
+    rpc SaveGtmTestPackages(marketing.SaveGtmTestPackagesRequest) returns (marketing.GetGtmTestPackagesResponse);
     rpc Ping(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
